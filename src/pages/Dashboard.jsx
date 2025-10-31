@@ -1,72 +1,79 @@
 import React, { useEffect, useState } from "react";
-import { getProducts } from "../api/api";
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
-} from "recharts";
+import axios from "axios";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import "./Dashboard.css";
 
-function Dashboard() {
+const API = axios.create({
+  baseURL: "https://retail-insightbackend-2.onrender.com", // your backend link
+});
+
+const Dashboard = () => {
   const [products, setProducts] = useState([]);
 
+  // Fetch data from backend
   useEffect(() => {
-    getProducts().then(setProducts).catch((err) => console.error(err));
+    API.get("/api/products")
+      .then((res) => setProducts(res.data))
+      .catch((err) => console.error("Error fetching products:", err));
   }, []);
 
-  if (!products.length) return <p>Loading...</p>;
+  // ✅ Generate PDF Report
+  const generatePDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(18);
+    doc.text("Retail Insight Report", 14, 20);
+    doc.setFontSize(12);
+    doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
 
-  // Prepare data
-  const revenueData = products.map((p) => ({
-    name: p.name,
-    revenue: p.price * p.sold,
-  }));
+    const tableColumn = ["Product Name", "Price (₹)", "Stock", "Sold"];
+    const tableRows = [];
 
-  const stockData = products.map((p) => ({
-    name: p.name,
-    stock: p.stock,
-  }));
+    products.forEach((p) => {
+      tableRows.push([p.name, p.price, p.stock, p.sold]);
+    });
+
+    autoTable(doc, {
+      startY: 40,
+      head: [tableColumn],
+      body: tableRows,
+    });
+
+    doc.save("Retail_Insight_Report.pdf");
+  };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>📊 Retail Insight Dashboard</h2>
+    <div className="dashboard-container">
+      <h1 className="dashboard-title">Retail Insight Dashboard</h1>
 
-      <h3>Top 5 Products by Revenue</h3>
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={revenueData.slice(0, 5)} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="name" />
-          <YAxis />
-          <Tooltip />
-          <Legend />
-          <Bar dataKey="revenue" fill="#8884d8" />
-        </BarChart>
-      </ResponsiveContainer>
+      {/* ✅ PDF Button at the top */}
+      <button className="pdf-button" onClick={generatePDF}>
+        📄 Download PDF Report
+      </button>
 
-      <h3>Stock Distribution</h3>
-      <ResponsiveContainer width="100%" height={300}>
-        <PieChart>
-          <Pie
-            data={stockData}
-            dataKey="stock"
-            nameKey="name"
-            cx="50%"
-            cy="50%"
-            outerRadius={100}
-            fill="#82ca9d"
-            label
-          >
-            {stockData.map((_, index) => (
-              <Cell key={`cell-${index}`} fill={["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#AF19FF"][index % 5]} />
+      {/* Charts Section */}
+      <div className="charts-container">
+        {products.length > 0 ? (
+          <div className="products-list">
+            {products.map((p) => (
+              <div className="product-card" key={p._id}>
+                <h3>{p.name}</h3>
+                <p>💰 Price: ₹{p.price}</p>
+                <p>📦 Stock: {p.stock}</p>
+                <p>🛒 Sold: {p.sold}</p>
+              </div>
             ))}
-          </Pie>
-          <Tooltip />
-          <Legend />
-        </PieChart>
-      </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="loading">Loading products...</p>
+        )}
+      </div>
     </div>
   );
-}
+};
 
 export default Dashboard;
+
 
 
 

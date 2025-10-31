@@ -1,10 +1,16 @@
-import axios from "axios";
+import React from "react";
+import Dashboard from "./components/Dashboard";
 
-const API = axios.create({
-  baseURL: "https://retail-insightbackend-2.onrender.com",
-});
+function App() {
+  return (
+    <div>
+      <Dashboard />
+    </div>
+  );
+}
 
-export default API;
+export default App;
+
 
 
 
